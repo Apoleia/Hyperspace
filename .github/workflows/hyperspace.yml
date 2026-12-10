@@ -1,0 +1,116 @@
+name: HyperSpace development checks
+on:
+  push:
+    branches: ['hyperspace/**']
+  workflow_dispatch:
+    inputs:
+      full_gecko:
+        description: Attempt full Windows Firefox build (requires at least 40 GB free)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: hyperspace-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  portable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            browser/components/spatial
+            hyperspace-native
+          persist-credentials: false
+      - name: JavaScript unit and mocked actor tests
+        run: |
+          for test in hyperspace-native/tests/*_test.mjs; do node "$test" || exit 1; done
+          find browser/components/spatial -name '*.mjs' -print0 | xargs -0 -n1 node --check
+          node --input-type=module --check < browser/components/spatial/spatial.js
+      - name: Portable C++ geometry
+        run: |
+          for test in hyperspace-native/tests/*_test.cpp; do
+            g++ -std=c++17 -Wall -Wextra "$test" -o /tmp/hs-test && /tmp/hs-test || exit 1
+          done
+  windows-openxr:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: hyperspace-native
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: KhronosGroup/OpenXR-SDK
+          ref: 24a1f2b92d212501a2b1b8d30ffd53abf55fcfa8
+          path: xr-sdk
+          persist-credentials: false
+      - name: Build pinned OpenXR SDK and native presenter
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cmake -S xr-sdk -B xr-build -A x64 -DCMAKE_INSTALL_PREFIX="$PWD/xr-install" -DBUILD_TESTS=OFF -DBUILD_API_LAYERS=OFF
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build xr-build --config Release --target install
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake -S hyperspace-native/openxr -B presenter-build -A x64 -DCMAKE_PREFIX_PATH="$PWD/xr-install"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build presenter-build --config Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path presenter-artifact -Force
+          Copy-Item presenter-build/Release/hyperspace-xr.exe presenter-artifact/
+          Get-ChildItem xr-install -Recurse -Filter openxr_loader.dll | Select-Object -First 1 | Copy-Item -Destination presenter-artifact/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hyperspace-openxr-windows-x64
+          path: presenter-artifact/
+          if-no-files-found: error
+          retention-days: 7
+  windows-firefox:
+    if: (github.event_name == 'workflow_dispatch' && inputs.full_gecko) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-gecko]'))
+    runs-on: windows-2022
+    timeout-minutes: 350
+    needs: [portable, windows-openxr]
+    steps:
+      - name: Check available disk before full checkout
+        shell: pwsh
+        run: |
+          $drive = Get-PSDrive -Name ([IO.Path]::GetPathRoot($env:GITHUB_WORKSPACE).Substring(0,1))
+          if ($drive.Free -lt 40GB) { throw "Full Gecko build requires at least 40 GB free; use a suitably provisioned build host." }
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install MozillaBuild
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'MozillaBuildSetup.exe'
+          Invoke-WebRequest https://ftp.mozilla.org/pub/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe -OutFile $exe
+          $p = Start-Process $exe -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+          if (!(Test-Path 'C:\mozilla-build\start-shell.bat')) { throw 'MozillaBuild installation path not found.' }
+          Copy-Item mozconfig.hyperspace mozconfig
+      - name: Bootstrap and compile Gecko
+        shell: cmd
+        env:
+          MACH_NO_TERMINAL_FOOTER: "1"
+          MOZILLABUILD: 'C:\mozilla-build'
+        run: |
+          call C:\mozilla-build\start-shell.bat -c "cd \"$(cygpath -u '%GITHUB_WORKSPACE%')\" && ./mach bootstrap --application-choice=browser --no-interactive && ./mach build"
+      - uses: actions/download-artifact@v4
+        with:
+          name: hyperspace-openxr-windows-x64
+          path: obj-hyperspace/dist/bin
+      - name: Package development build
+        shell: pwsh
+        run: |
+          if (!(Test-Path obj-hyperspace/dist/bin/firefox.exe)) { throw 'Expected Firefox executable missing; inspect application naming and build logs.' }
+          Compress-Archive -Path obj-hyperspace/dist/bin/* -DestinationPath hyperspace-dev-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hyperspace-dev-windows-x64
+          path: hyperspace-dev-windows-x64.zip
+          retention-days: 7
