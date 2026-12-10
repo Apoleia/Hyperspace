@@ -227,6 +227,15 @@ BrowserGlue.prototype = {
         break;
       case "browser-delayed-startup-finished":
         this._onFirstWindowLoaded(subject);
+        if (Services.prefs.getBoolPref("browser.spatial.startup.enabled", Services.appinfo.OS === "WINNT") &&
+            !Services.appinfo.inSafeMode && !lazy.PrivateBrowsingUtils.isWindowPrivate(subject)) {
+          subject.setTimeout(() => {
+            const g = subject.gBrowser;
+            if (!subject.closed && g && ![...g.tabs].some(t => t.linkedBrowser.currentURI.spec === "about:spatial")) {
+              g.selectedTab = g.addTrustedTab("about:spatial");
+            }
+          }, 0);
+        }
         Services.obs.removeObserver(this, "browser-delayed-startup-finished");
         break;
       case "sessionstore-windows-restored":

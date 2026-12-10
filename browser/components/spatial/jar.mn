@@ -1,0 +1,8 @@
+browser.jar:
+    content/browser/spatial/spatial.html
+    content/browser/spatial/spatial.css
+    content/browser/spatial/spatial.js
+    content/browser/spatial/fixture.js
+    content/browser/spatial/extract.mjs
+    content/browser/spatial/layout.mjs
+    content/browser/spatial/session.mjs

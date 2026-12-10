@@ -1,0 +1,4 @@
+[DEFAULT]
+support-files = ["source.html"]
+
+["browser_spatial_capture.js"]

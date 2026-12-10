@@ -22,6 +22,7 @@ with Files("controlcenter/**"):
 
 
 DIRS += [
+    "spatial",
     "about",
     "aboutlogins",
     "aboutwelcome",

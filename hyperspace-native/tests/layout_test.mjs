@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {compileTiles,intersect,collectLayout} from '../../browser/components/spatial/layout.mjs';
+assert.equal(compileTiles(null).length,0);assert.equal(compileTiles({width:Infinity,height:3}).length,0);
+assert.equal(compileTiles({width:10000000,height:10000000}).length,16);
+const tiles=compileTiles({width:880,height:1200,links:[{x:430,y:590,width:20,height:20,url:'https://example.org/',text:'Crossing'}]});
+assert.equal(tiles.length,4);assert.deepEqual(tiles.map(t=>[t.rect.x,t.rect.y]),[[0,0],[440,0],[0,600],[440,600]]);assert(tiles.every(t=>t.hotspots.length===1&&t.hotspots[0].width===10&&t.hotspots[0].height===10));
+const mask=compileTiles({width:440,height:600,links:[{x:5,y:5,width:10,height:10,url:'https://example.org/'}],redactions:[{x:0,y:0,width:8,height:8}]});assert.equal(mask[0].hotspots.length,0);
+assert.equal(intersect({x:0,y:0,width:10,height:10},{x:10,y:0,width:10,height:10}),null);
+assert.equal(collectLayout({documentElement:{},querySelector:()=>({})},{}).blocked.startsWith('Source-layout'),true);
+console.log('PASS: bounded source tile grid, row-major geometry, multi-tile link clipping, masked hotspot exclusion, guarded editable/embedded content');

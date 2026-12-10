@@ -1,0 +1,7 @@
+# HyperSpace development build, not production.
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-hyperspace
+ac_add_options --enable-application=browser
+ac_add_options --with-branding=browser/branding/unofficial
+ac_add_options --with-app-basename=HyperSpace
+ac_add_options --disable-updater
+export MOZ_APP_REMOTINGNAME=hyperspace

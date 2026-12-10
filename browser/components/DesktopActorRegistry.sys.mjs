@@ -79,6 +79,33 @@ let JSPROCESSACTORS = {
  * available at https://source.firefox.dev/docs/dom/ipc/jsactors.html
  */
 let JSWINDOWACTORS = {
+  SpatialSource: {
+    child: { esModuleURI: "resource:///actors/SpatialSourceChild.sys.mjs" },
+    matches: ["http://*/*", "https://*/*"],
+    messageManagerGroups: ["browsers"],
+    safeForUntrustedWebProcess: true,
+  },
+  SpatialView: {
+    parent: { esModuleURI: "resource:///actors/SpatialViewParent.sys.mjs" },
+    child: {
+      esModuleURI: "resource:///actors/SpatialViewChild.sys.mjs",
+      events: {
+        "Spatial:ListTabs": { wantUntrusted: true },
+        "Spatial:Capture": { wantUntrusted: true },
+        "Spatial:XRStart": { wantUntrusted: true },
+        "Spatial:XRStop": { wantUntrusted: true },
+        "Spatial:XRScene": { wantUntrusted: true },
+        "Spatial:XRStatus": { wantUntrusted: true },
+        "Spatial:XRFrame": { wantUntrusted: true },
+        "Spatial:OpenURL": { wantUntrusted: true },
+        "Spatial:Refresh": { wantUntrusted: true },
+        "Spatial:WatchPoll": { wantUntrusted: true },
+        "Spatial:WatchStop": { wantUntrusted: true },
+      },
+    },
+    matches: ["about:spatial"],
+    remoteTypes: ["privilegedabout"],
+  },
   Megalist: {
     parent: {
       esModuleURI: "resource://gre/actors/MegalistParent.sys.mjs",
