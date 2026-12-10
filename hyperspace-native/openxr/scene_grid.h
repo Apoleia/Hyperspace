@@ -8,6 +8,28 @@ inline V3 cardCenter(int index,int current,int cols){
  if(cols<=0)return {(index-current)*1.17f,0,-2.1f};
  return {(index%cols-current%cols)*1.1f,(current/cols-index/cols)*1.5f,-2.1f};
 }
+// Directional navigation never wraps across a CSS grid row.
+inline int navigateCard(int count,int current,int cols,int dx,int dy){
+ if(count<=0)return 0;
+ current=std::clamp(current,0,count-1);
+ if(cols<=0)return std::clamp(current+dx,0,count-1);
+ const int row=current/cols,col=current%cols;
+ if(dx){const int next=col+dx; if(next>=0&&next<cols&&row*cols+next<count)return row*cols+next;}
+ if(dy){const int next=(row+dy)*cols+col;if(row+dy>=0&&next<count)return next;}
+ return current;
+}
+struct StickStep {
+ bool held=false;
+ // One move per excursion, with hysteresis to prevent repeated motion.
+ int update(float x,float y){
+  if(!std::isfinite(x)||!std::isfinite(y)){held=false;return 0;}
+  const float m=std::max(std::abs(x),std::abs(y));
+  if(m<.30f){held=false;return 0;}
+  if(held||m<.70f)return 0;
+  held=true;
+  return std::abs(x)>=std::abs(y)?(x>0?1:2):(y>0?3:4);
+ }
+};
 inline std::vector<int> visibleCards(int count,int current,int cols,unsigned limit){
  if(count<=0||current<0||current>=count||!limit)return {};
  std::vector<int> out{current};

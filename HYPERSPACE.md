@@ -24,3 +24,10 @@ Run the portable C++ ray/grid tests in hyperspace-native/tests and Node .mjs tes
 ## License
 
 HyperSpace source changes are MPL-2.0. Respect the upstream Firefox and Khronos SDK licenses. The demonstration fixture is paraphrased and attributed to Wikipedia contributors, CC BY-SA 4.0: https://en.wikipedia.org/wiki/Cheeseburger .
+
+## Native stabilization update
+
+- Windows SDK font macro collision repaired. The initial Windows SDK build succeeded; the application build is being revalidated.
+- Left thumbstick/trackpad provides discrete directional movement with a neutral-zone hysteresis. Reading mode moves horizontally; source layout navigates rows and columns without wrapping. Actual bindings must still be tested with hardware.
+- CI runs the native executable with --self-test after copying the loader. This is a process and geometry smoke test, not headset validation.
+- Full Firefox build can be requested by the [build-gecko] marker in a development commit. The job may fail on hosted runner capacity; the source build uses the MozillaBuild toolchain.
