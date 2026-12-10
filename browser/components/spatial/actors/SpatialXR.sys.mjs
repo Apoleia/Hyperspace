@@ -1,4 +1,5 @@
 /* MPL-2.0. Firefox-owned OpenXR bridge. Only validated generated files are written. */
+import { parseSelection } from "resource:///actors/chrome_controls.mjs";
 export class SpatialXR {
   constructor(){this.process=null;this.dir=null;this.closed=false;this.queue=Promise.resolve();this.tokens=new Map();this.activeToken=null;this.requested=false;this.retryAt=0;}
   validFrame(token,index){return !this.closed&&typeof token==='string'&&/^[a-f0-9]{32}$/.test(token)&&Number.isInteger(index)&&index>=0&&index<16;}
@@ -32,6 +33,7 @@ export class SpatialXR {
       const exe=Services.dirsvc.get('GreD',Ci.nsIFile);exe.append('hyperspace-xr.exe');if(!exe.exists())return {status:'OpenXR presenter not installed (build native/openxr)'};
       if(!(await IOUtils.exists(scene)))return {status:'No scene available'};
       if(await IOUtils.exists(status))await IOUtils.remove(status);
+      await IOUtils.remove(PathUtils.join(this.dir,'selection.txt'),{ignoreAbsent:true});
       if(this.closed)return {status:'VR view closed'};
       this.process=Cc['@mozilla.org/process/util;1'].createInstance(Ci.nsIProcess);this.process.init(exe);this.process.runwAsync([this.dir],1,null,false);return {status:'Connecting to active OpenXR runtime…'};
     }
@@ -43,7 +45,7 @@ export class SpatialXR {
         return this.run('Spatial:XRStart',{});
       }
       let selection=null;
-      try{const file=PathUtils.join(this.dir,'selection.txt');if(await IOUtils.exists(file)){const raw=(await IOUtils.readUTF8(file)).slice(0,250).trim();const [token,id,index,u,v]=raw.split(/\s+/);const x=Number(u),y=Number(v),i=Number(index);if(token===this.activeToken&&/^[0-9]{1,20}$/.test(id)&&Number.isInteger(i)&&i>=0&&i<16&&Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=1&&y>=0&&y<=1)selection={token,id,index:i,u:x,v:y};}}catch{}
+      try{const file=PathUtils.join(this.dir,'selection.txt');if(await IOUtils.exists(file)){const raw=await IOUtils.readUTF8(file);selection=parseSelection(raw,this.activeToken);}}catch{}
 
       if(await IOUtils.exists(status)){const text=(await IOUtils.readUTF8(status)).slice(0,250);return {status:this.process?.isRunning?text:'Presenter stopped · '+text,selection:this.process?.isRunning?selection:null};}
       return {status:this.process?.isRunning?'Waiting for OpenXR runtime…':'OpenXR presenter not running'};

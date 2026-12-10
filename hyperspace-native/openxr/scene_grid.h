@@ -30,6 +30,12 @@ struct StickStep {
   return std::abs(x)>=std::abs(y)?(x>0?1:2):(y>0?3:4);
  }
 };
+// Browser-owned foreground chrome, in local OpenXR metres.
+// Index 80 is reserved: document panels occupy indices 0 through 79.
+inline constexpr int ChromeIndex=80;
+inline constexpr V3 ChromeCenter{0,-0.83f,-1.45f};
+inline constexpr float ChromeWidth=1.15f,ChromeHeight=0.30f;
+inline constexpr unsigned contentLayerLimit(unsigned maxLayers){return maxLayers>1?maxLayers-1:maxLayers;}
 inline std::vector<int> visibleCards(int count,int current,int cols,unsigned limit){
  if(count<=0||current<0||current>=count||!limit)return {};
  std::vector<int> out{current};

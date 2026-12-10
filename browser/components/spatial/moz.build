@@ -1,6 +1,6 @@
 # MPL-2.0
 JAR_MANIFESTS += ["jar.mn"]
-FINAL_TARGET_FILES.actors += ["extract.mjs", "layout.mjs"]
+FINAL_TARGET_FILES.actors += ["extract.mjs", "layout.mjs", "chrome_controls.mjs"]
 FINAL_TARGET_FILES.actors += [
     "actors/SpatialXR.sys.mjs",
     "actors/SpatialRaster.sys.mjs",

@@ -6,3 +6,4 @@ browser.jar:
     content/browser/spatial/extract.mjs
     content/browser/spatial/layout.mjs
     content/browser/spatial/session.mjs
+    content/browser/spatial/chrome_controls.mjs

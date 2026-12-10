@@ -31,3 +31,7 @@ HyperSpace source changes are MPL-2.0. Respect the upstream Firefox and Khronos 
 - Left thumbstick/trackpad provides discrete directional movement with a neutral-zone hysteresis. Reading mode moves horizontally; source layout navigates rows and columns without wrapping. Actual bindings must still be tested with hardware.
 - CI runs the native executable with --self-test after copying the loader. This is a process and geometry smoke test, not headset validation.
 - Full Firefox build can be requested by the [build-gecko] marker in a development commit. The job may fail on hosted runner capacity; the source build uses the MozillaBuild toolchain.
+
+## 0.7 headset browser chrome
+
+A dedicated foreground OpenXR quad presents six browser-owned controls: Back, Forward, Refresh, Recenter, Layout and Live toggle. A reserved hit index 80 distinguishes the control surface from document links. A layer is reserved when the runtime supports multiple layers, and the renderer retains the existing one-layer fallback. This is source code and requires native/hardware verification. No virtual keyboard yet.

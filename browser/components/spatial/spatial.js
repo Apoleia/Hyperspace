@@ -1,4 +1,5 @@
 import {snapshot} from './extract.mjs';
+import {CHROME_INDEX,chromeAction} from './chrome_controls.mjs';
 import {compileTiles} from './layout.mjs';
 import {SpatialHistory,tilePosition} from './session.mjs';
 const $=id=>document.getElementById(id), world=$('world'), panels=$('panels');
@@ -65,7 +66,9 @@ function sceneData(){return pages.slice(0,80).map(n=>({title:n.title,lines:n.p.c
 // One capture job at a time; a scene manifest is committed only after its textures are ready.
 let sceneGeneration=0, sceneQueue=Promise.resolve(), activeSceneToken=null, activeHotspots=[], lastSelection='';
 function panelHotspots(stage){const r=stage.getBoundingClientRect();return [...stage.querySelectorAll('a[href]')].flatMap(link=>[...link.getClientRects()].map(b=>({x:(b.left-r.left)/W,y:(b.top-r.top)/H,w:b.width/W,h:b.height/H,url:safeUrl(link.href)}))).filter(h=>h.url&&h.w>0&&h.h>0&&h.x>=0&&h.y>=0&&h.x+h.w<=1.01&&h.y+h.h<=1.01);}
-function selectNative(hit){if(captureBusy||!hit||hit.token!==activeSceneToken||hit.id===lastSelection||!Number.isInteger(hit.index)||!Number.isFinite(hit.u)||!Number.isFinite(hit.v))return;lastSelection=hit.id;const h=activeHotspots[hit.index]?.find(h=>hit.u>=h.x&&hit.u<=h.x+h.w&&hit.v>=h.y&&hit.v<=h.y+h.h);if(h)navigate(h.url);}
+function selectNative(hit){if(!hit||hit.token!==activeSceneToken||hit.id===lastSelection||!Number.isInteger(hit.index)||!Number.isFinite(hit.u)||!Number.isFinite(hit.v))return;lastSelection=hit.id;if(captureBusy)return;
+ if(hit.index===CHROME_INDEX){const command=chromeAction(hit.u,hit.v);const button=command&&$(command);if(button&&!button.disabled)button.click();return;}
+ const h=activeHotspots[hit.index]?.find(h=>hit.u>=h.x&&hit.u<=h.x+h.w&&hit.v>=h.y&&hit.v<=h.y+h.h);if(h)navigate(h.url);}
 function rpc(type,payload){return new Promise((resolve,reject)=>{const id=newToken();const handler=e=>{try{const r=JSON.parse(e.detail);if(r.id!==id)return;clearTimeout(timer);document.removeEventListener('Spatial:RPCResponse',handler);resolve(r.result);}catch{}};const timer=setTimeout(()=>{document.removeEventListener('Spatial:RPCResponse',handler);reject(Error('Browser capture timed out'));},type==='Spatial:XRFrame'||type==='Spatial:XRScene'?15000:90000);document.addEventListener('Spatial:RPCResponse',handler);request(type,JSON.stringify({id,payload}));});}
 const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 function stagePanel(panel){const stage=$('xr-stage');stage.replaceChildren(panel.cloneNode(true));stage.hidden=false;return stage;}
