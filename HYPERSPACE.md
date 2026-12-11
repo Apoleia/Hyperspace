@@ -39,3 +39,7 @@ A dedicated foreground OpenXR quad presents six browser-owned controls: Back, Fo
 ## 0.8 address entry
 
 Native OpenXR address keyboard with bounded edit buffer, controller hit testing, submit/cancel, HTTP(S)-only URL normalization and token-bound navigation. This is a URL-only keyboard; arbitrary webpage forms, full tab management, physical headset tests, and mesh rendering are not implemented. The latest native source requires CI revalidation.
+
+### Geometry and event hardening
+
+The address and selection event streams are deduplicated independently. A portable CSS box mesh compiler emits 24 vertices and 36 indices per bounded extruded box, with UVs and nesting-based depth. It is a standalone geometry foundation, not yet linked to a D3D11 projection-layer renderer. The existing composition-layer presenter is unchanged in this respect.

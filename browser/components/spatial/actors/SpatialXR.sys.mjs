@@ -1,7 +1,7 @@
 /* MPL-2.0. Firefox-owned OpenXR bridge. Only validated generated files are written. */
 import { parseSelection, parseAddress } from "resource:///actors/chrome_controls.mjs";
 export class SpatialXR {
-  constructor(){this.process=null;this.dir=null;this.closed=false;this.queue=Promise.resolve();this.tokens=new Map();this.activeToken=null;this.requested=false;this.retryAt=0;}
+  constructor(){this.process=null;this.dir=null;this.closed=false;this.queue=Promise.resolve();this.tokens=new Map();this.activeToken=null;this.lastAddressId=null;this.lastSelectionId=null;this.requested=false;this.retryAt=0;}
   validFrame(token,index){return !this.closed&&typeof token==='string'&&/^[a-f0-9]{32}$/.test(token)&&Number.isInteger(index)&&index>=0&&index<16;}
   handle(name,data){const job=this.queue.then(()=>this.run(name,data));this.queue=job.catch(()=>{});return job.catch(e=>({ok:false,status:`VR bridge error: ${String(e).slice(0,180)}`}));}
   async run(name,data){
@@ -46,8 +46,8 @@ export class SpatialXR {
         return this.run('Spatial:XRStart',{});
       }
       let selection=null,address=null;
-      try{const file=PathUtils.join(this.dir,'address.txt');if(await IOUtils.exists(file)){address=parseAddress(await IOUtils.readUTF8(file),this.activeToken);}}catch{}
-      try{const file=PathUtils.join(this.dir,'selection.txt');if(await IOUtils.exists(file)){const raw=await IOUtils.readUTF8(file);selection=parseSelection(raw,this.activeToken);}}catch{}
+      try{const file=PathUtils.join(this.dir,'address.txt');if(await IOUtils.exists(file)){address=parseAddress(await IOUtils.readUTF8(file),this.activeToken);if(address){if(address.id===this.lastAddressId)address=null;else this.lastAddressId=address.id;}}}catch{}
+      try{const file=PathUtils.join(this.dir,'selection.txt');if(await IOUtils.exists(file)){const raw=await IOUtils.readUTF8(file);selection=parseSelection(raw,this.activeToken);if(selection){if(selection.id===this.lastSelectionId)selection=null;else this.lastSelectionId=selection.id;}}}catch{}
 
       if(await IOUtils.exists(status)){const text=(await IOUtils.readUTF8(status)).slice(0,250);return {status:this.process?.isRunning?text:'Presenter stopped · '+text,selection:this.process?.isRunning?selection:null,address:this.process?.isRunning?address:null};}
       return {status:this.process?.isRunning?'Waiting for OpenXR runtime…':'OpenXR presenter not running'};
