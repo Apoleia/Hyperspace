@@ -35,3 +35,7 @@ HyperSpace source changes are MPL-2.0. Respect the upstream Firefox and Khronos 
 ## 0.7 headset browser chrome
 
 A dedicated foreground OpenXR quad presents six browser-owned controls: Back, Forward, Refresh, Recenter, Layout and Live toggle. A reserved hit index 80 distinguishes the control surface from document links. A layer is reserved when the runtime supports multiple layers, and the renderer retains the existing one-layer fallback. This is source code and requires native/hardware verification. No virtual keyboard yet.
+
+## 0.8 address entry
+
+Native OpenXR address keyboard with bounded edit buffer, controller hit testing, submit/cancel, HTTP(S)-only URL normalization and token-bound navigation. This is a URL-only keyboard; arbitrary webpage forms, full tab management, physical headset tests, and mesh rendering are not implemented. The latest native source requires CI revalidation.
