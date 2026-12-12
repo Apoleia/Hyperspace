@@ -1,11 +1,11 @@
 # MPL-2.0
 JAR_MANIFESTS += ["jar.mn"]
-FINAL_TARGET_FILES.actors += ["extract.mjs", "layout.mjs", "chrome_controls.mjs"]
+FINAL_TARGET_FILES.actors += ["chrome_controls.mjs", "extract.mjs", "layout.mjs"]
 FINAL_TARGET_FILES.actors += [
-    "actors/SpatialXR.sys.mjs",
     "actors/SpatialRaster.sys.mjs",
     "actors/SpatialSourceChild.sys.mjs",
     "actors/SpatialViewChild.sys.mjs",
     "actors/SpatialViewParent.sys.mjs",
+    "actors/SpatialXR.sys.mjs",
 ]
 BROWSER_CHROME_MANIFESTS += ["tests/browser.toml"]
